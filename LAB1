@@ -1,0 +1,264 @@
+# Visualization Code (with adjusted positions for clarity)
+import matplotlib.pyplot as plt
+import networkx as nx
+
+def create_perak_graph():
+    """Create a graph with 10 different locations in Perak"""
+    class Graph:
+        def __init__(self):
+            self.graph = {}
+            self.weights = {}
+
+        def add_edge(self, from_node, to_node, weight=1):
+            if from_node not in self.graph:
+                self.graph[from_node] = []
+            if to_node not in self.graph:
+                self.graph[to_node] = []
+
+            self.graph[from_node].append(to_node)
+            self.graph[to_node].append(from_node)  # undirected
+
+            self.weights[(from_node, to_node)] = weight
+            self.weights[(to_node, from_node)] = weight
+
+        def get_neighbors(self, node):
+            return self.graph.get(node, [])
+
+        def get_weight(self, from_node, to_node):
+            return self.weights.get((from_node, to_node), 1)
+
+    g = Graph()
+
+    # 10 locations in Perak
+    locations = [
+        "Ipoh", "Parit Buntar", "Bagan Serai", "Tapah Road", "Slim River",
+        "Kampar", "Kuala Kangsar", "Manjung", "Tanjung Malim", "Gerik"
+    ]
+
+    # Add connections (with different distances)
+    connections = [
+        ("Ipoh", "Kuala Kangsar", 32),
+        ("Ipoh", "Kampar", 28),
+        ("Ipoh", "Manjung", 75),
+        ("Ipoh", "Parit Buntar", 70),
+        ("Kuala Kangsar", "Gerik", 95),
+        ("Kuala Kangsar", "Parit Buntar", 80),
+        ("Bagan Serai", "Parit Buntar", 18),
+        ("Bagan Serai", "Kampar", 70),
+        ("Manjung", "Kampar", 45),
+        ("Manjung", "Tapah Road", 50),
+        ("Tapah Road", "Slim River", 42),
+        ("Slim River", "Tanjung Malim", 28),
+        ("Tanjung Malim", "Kampar", 65),
+        ("Gerik", "Bagan Serai", 110)
+    ]
+
+    for from_loc, to_loc, weight in connections:
+        g.add_edge(from_loc, to_loc, weight)
+
+    return g, locations
+
+def visualize_graph(graph, locations):
+    """Visualize the graph with custom coordinates"""
+    G = nx.Graph()
+
+    for location in locations:
+        G.add_node(location)
+
+    for (from_node, to_node), weight in graph.weights.items():
+        if from_node < to_node:
+            G.add_edge(from_node, to_node, weight=weight)
+
+    plt.figure(figsize=(12, 8))
+
+    # Custom positions (spread out like a map, not real GPS)
+    pos = {
+        'Ipoh': (5, 6),
+        'Kuala Kangsar': (3.5, 7),
+        'Gerik': (2, 9),
+        'Parit Buntar': (1, 6),
+        'Bagan Serai': (2, 7.5),
+        'Manjung': (4, 3),
+        'Kampar': (6, 4.5),
+        'Tapah Road': (7, 3),
+        'Slim River': (8, 2),
+        'Tanjung Malim': (9, 1)
+    }
+
+    # Draw nodes
+    nx.draw_networkx_nodes(G, pos, node_color='lightcoral',
+                          node_size=1200, alpha=0.9)
+
+    # Draw edges
+    nx.draw_networkx_edges(G, pos, alpha=0.6, width=2)
+
+    # Draw labels
+    nx.draw_networkx_labels(G, pos, font_size=9, font_weight='bold')
+
+    # Draw edge weights
+    edge_labels = nx.get_edge_attributes(G, 'weight')
+    nx.draw_networkx_edge_labels(G, pos, edge_labels, font_size=7)
+
+    plt.title("Perak Locations Graph", fontsize=16, fontweight='bold')
+    plt.axis('off')
+    plt.tight_layout()
+    plt.show()
+
+# Run visualization
+print("PERAK LOCATIONS GRAPH VISUALIZATION")
+print("=" * 60)
+graph, locations = create_perak_graph()
+visualize_graph(graph, locations)
+
+print("\nAvailable locations in Perak:")
+for i, location in enumerate(locations, 1):
+    print(f"{i:2d}. {location}")
+
+
+# Pathfinding System for Custom Perak Graph
+from collections import deque
+import heapq
+
+# ---------------------------
+# Search Algorithms
+# ---------------------------
+
+def bfs(graph, start, goal):
+    """Breadth-First Search (shortest steps, ignores weights)"""
+    queue = deque([(start, [start])])
+    visited = set([start])
+
+    while queue:
+        current, path = queue.popleft()
+
+        if current == goal:
+            return path, len(path) - 1
+
+        for neighbor in graph.get_neighbors(current):
+            if neighbor not in visited:
+                visited.add(neighbor)
+                queue.append((neighbor, path + [neighbor]))
+
+    return None, float('inf')
+
+
+def dfs(graph, start, goal):
+    """Depth-First Search (explores deep first)"""
+    stack = [(start, [start])]
+    visited = set([start])
+
+    while stack:
+        current, path = stack.pop()
+
+        if current == goal:
+            return path, len(path) - 1
+
+        for neighbor in graph.get_neighbors(current):
+            if neighbor not in visited:
+                visited.add(neighbor)
+                stack.append((neighbor, path + [neighbor]))
+
+    return None, float('inf')
+
+
+def ucs(graph, start, goal):
+    """Uniform Cost Search (optimal path by distance)"""
+    pq = [(0, start, [start])]
+    visited = set()
+
+    while pq:
+        cost, current, path = heapq.heappop(pq)
+
+        if current == goal:
+            return path, cost
+
+        if current in visited:
+            continue
+
+        visited.add(current)
+
+        for neighbor in graph.get_neighbors(current):
+            edge_cost = graph.get_weight(current, neighbor)
+            heapq.heappush(pq, (cost + edge_cost, neighbor, path + [neighbor]))
+
+    return None, float('inf')
+
+
+# ---------------------------
+# Pathfinding Menu System
+# ---------------------------
+
+def pathfinding_system(graph, locations):
+    print("\n" + "=" * 60)
+    print("WELCOME TO PERAK PATHSEARCHING SYSTEM")
+    print("=" * 60)
+
+    algorithms = {
+        1: ("Uniform Cost Search (UCS)", ucs),
+        2: ("Breadth-First Search (BFS)", bfs),
+        3: ("Depth-First Search (DFS)", dfs)
+    }
+
+    while True:
+        print("\nChoose an algorithm:")
+        for key, (name, _) in algorithms.items():
+            print(f"{key}. {name}")
+        print("4. Exit")
+
+        try:
+            choice = int(input("\nEnter your choice (1-4): "))
+        except ValueError:
+            print("Invalid input. Please enter a number (1-4).")
+            continue
+
+        if choice == 4:
+            print("\nThank you for using the Perak Pathsearching System!")
+            break
+
+        if choice not in algorithms:
+            print("Invalid choice. Try again.")
+            continue
+
+        algo_name, algo_func = algorithms[choice]
+        print(f"\nYou selected: {algo_name}")
+
+        # Pick start
+        print("\nAvailable locations:")
+        for i, loc in enumerate(locations, 1):
+            print(f"{i:2d}. {loc}")
+
+        try:
+            start_idx = int(input(f"\nSelect start location (1-{len(locations)}): ")) - 1
+            if start_idx < 0 or start_idx >= len(locations):
+                raise ValueError
+            start = locations[start_idx]
+        except ValueError:
+            print("Invalid start location. Try again.")
+            continue
+
+        # Pick destination
+        try:
+            dest_idx = int(input(f"Select destination (1-{len(locations)}): ")) - 1
+            if dest_idx < 0 or dest_idx >= len(locations) or dest_idx == start_idx:
+                raise ValueError
+            goal = locations[dest_idx]
+        except ValueError:
+            print("Invalid destination. Try again.")
+            continue
+
+        # Run algorithm
+        print(f"\nFinding path from {start} → {goal} using {algo_name}...")
+        path, cost = algo_func(graph, start, goal)
+
+        # Show results
+        if path:
+            print("\n✔ Path found!")
+            print("Route:", " → ".join(path))
+            print("Total cost/steps:", cost)
+        else:
+            print("\n✘ No path found.")
+
+        print("\n" + "-" * 60)
+
+graph, locations = create_perak_graph()
+pathfinding_system(graph, locations)
